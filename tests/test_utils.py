@@ -144,6 +144,8 @@ def test_url_matches(pattern, url, expected):
         ("all://[fd00::]/8", "http://[fd12::1]", True),
         ("all://[fd00::]/8", "http://[fe80::1]", False),
         ("http://10.0.0.0/8", "https://10.0.0.1", False),
+        ("all://10.0.0.0/8", "https://example.com", False),
+        ("all://[fd00::]/8", "http://localhost:8000", False),
     ],
 )
 def test_url_matches_cidr(pattern, url, expected):

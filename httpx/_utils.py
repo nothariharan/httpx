@@ -196,10 +196,7 @@ class URLPattern:
     def matches(self, other: URL) -> bool:
         if self.scheme and self.scheme != other.scheme:
             return False
-        if (
-            self.network is not None
-            and ipaddress.ip_address(other.host) not in self.network
-        ):
+        if self.network is not None and not _host_in_network(other.host, self.network):
             return False
         if (
             self.host
@@ -249,6 +246,16 @@ def _parse_network(
         return ipaddress.ip_network(f"{host}/{prefix}", strict=False)
     except ValueError:
         return None
+
+
+def _host_in_network(
+    host: str, network: ipaddress.IPv4Network | ipaddress.IPv6Network
+) -> bool:
+    try:
+        return ipaddress.ip_address(host) in network
+    except ValueError:
+        # A hostname such as "example.com" is never inside an address range.
+        return False
 
 
 def is_ipv4_hostname(hostname: str) -> bool:
