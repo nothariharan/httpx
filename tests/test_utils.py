@@ -134,6 +134,30 @@ def test_url_matches(pattern, url, expected):
     assert pattern.matches(httpx.URL(url)) == expected
 
 
+@pytest.mark.parametrize(
+    ["pattern", "url", "expected"],
+    [
+        ("all://192.168.0.0/16", "http://192.168.1.20", True),
+        ("all://192.168.0.0/16", "https://192.168.255.1:8443", True),
+        ("all://192.168.0.0/16", "http://192.169.0.1", False),
+        ("all://10.0.0.0/8", "http://10.200.3.4", True),
+        ("all://[fd00::]/8", "http://[fd12::1]", True),
+        ("all://[fd00::]/8", "http://[fe80::1]", False),
+        ("http://10.0.0.0/8", "https://10.0.0.1", False),
+    ],
+)
+def test_url_matches_cidr(pattern, url, expected):
+    assert URLPattern(pattern).matches(httpx.URL(url)) == expected
+
+
+def test_no_proxy_cidr_bypasses_proxy(monkeypatch):
+    monkeypatch.setenv("HTTP_PROXY", "http://proxy.local:3128")
+    monkeypatch.setenv("NO_PROXY", "10.0.0.0/8")
+    client = httpx.Client()
+    transport = client._transport_for_url(httpx.URL("http://10.1.2.3/health"))
+    assert transport is client._transport
+
+
 def test_pattern_priority():
     matchers = [
         URLPattern("all://"),
