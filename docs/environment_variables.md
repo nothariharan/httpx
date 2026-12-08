@@ -38,7 +38,7 @@ python -c "import httpx; httpx.get('http://example.com', trust_env=False)"
 
 Valid values: a comma-separated list of hostnames/urls
 
-`NO_PROXY` disables the proxy for specific urls
+`NO_PROXY` disables the proxy for specific urls. Entries are comma-separated, and may be hostnames, domains with a leading dot (`.example.com`), IP addresses, or full URLs
 
 ```bash
 export HTTP_PROXY=http://my-external-proxy.com:1234
