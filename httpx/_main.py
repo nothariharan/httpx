@@ -104,6 +104,10 @@ def get_lexer_for_response(response: Response) -> str:
     content_type = response.headers.get("Content-Type")
     if content_type is not None:
         mime_type, _, _ = content_type.partition(";")
+        mime_type = mime_type.strip()
+        if mime_type.endswith("+json"):
+            # application/problem+json, application/vnd.api+json, ...
+            mime_type = "application/json"
         try:
             return typing.cast(
                 str, pygments.lexers.get_lexer_for_mimetype(mime_type.strip()).name
