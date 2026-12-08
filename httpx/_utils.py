@@ -174,7 +174,11 @@ class URLPattern:
         self.scheme = "" if url.scheme == "all" else url.scheme
         self.host = "" if url.host == "*" else url.host
         self.port = url.port
-        if not url.host or url.host == "*":
+        self.network = _parse_network(url.host, url.path)
+        if self.network is not None:
+            # "all://192.168.0.0/16" is matched by address, not by hostname.
+            self.host_regex = None
+        elif not url.host or url.host == "*":
             self.host_regex: typing.Pattern[str] | None = None
         elif url.host.startswith("*."):
             # *.example.com should match "www.example.com", but not "example.com"
@@ -191,6 +195,8 @@ class URLPattern:
 
     def matches(self, other: URL) -> bool:
         if self.scheme and self.scheme != other.scheme:
+            return False
+        if self.network is not None and not _host_in_network(other.host, self.network):
             return False
         if (
             self.host
@@ -224,6 +230,32 @@ class URLPattern:
 
     def __eq__(self, other: typing.Any) -> bool:
         return isinstance(other, URLPattern) and self.pattern == other.pattern
+
+
+def _parse_network(
+    host: str, path: str
+) -> ipaddress.IPv4Network | ipaddress.IPv6Network | None:
+    """
+    Return the network for a CIDR-style proxy key such as "all://10.0.0.0/8",
+    or None when the key names a single host.
+    """
+    prefix = path.lstrip("/")
+    if not host or not prefix.isdigit():
+        return None
+    try:
+        return ipaddress.ip_network(f"{host}/{prefix}", strict=False)
+    except ValueError:
+        return None
+
+
+def _host_in_network(
+    host: str, network: ipaddress.IPv4Network | ipaddress.IPv6Network
+) -> bool:
+    try:
+        return ipaddress.ip_address(host) in network
+    except ValueError:
+        # A hostname such as "example.com" is never inside an address range.
+        return False
 
 
 def is_ipv4_hostname(hostname: str) -> bool:
