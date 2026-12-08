@@ -116,6 +116,8 @@ def test_get_environment_proxies(environment, proxies):
     ["pattern", "url", "expected"],
     [
         ("http://example.com", "http://example.com", True),
+        ("all://[::1]:8080", "http://[::1]:8080", True),
+        ("all://[::1]:8080", "http://[::1]:9090", False),
         ("http://example.com", "https://example.com", False),
         ("http://example.com", "http://other.com", False),
         ("http://example.com:123", "http://example.com:123", True),
