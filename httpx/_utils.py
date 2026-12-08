@@ -126,7 +126,7 @@ class URLPattern:
     >>> pattern.matches(httpx.URL("http://example.com"))
     True
 
-    # Witch scheme matching...
+    # With scheme matching...
     >>> pattern = URLPattern("https://")
     >>> pattern.matches(httpx.URL("https://example.com"))
     True
