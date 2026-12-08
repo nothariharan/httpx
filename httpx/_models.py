@@ -706,6 +706,8 @@ class Response:
             values = self.headers.get_list("content-encoding", split_commas=True)
             for value in values:
                 value = value.strip().lower()
+                # RFC 9110 8.4.1.3: recipients should treat x-gzip as gzip.
+                value = "gzip" if value == "x-gzip" else value
                 try:
                     decoder_cls = SUPPORTED_DECODERS[value]
                     decoders.append(decoder_cls())
