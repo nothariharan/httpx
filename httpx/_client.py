@@ -28,8 +28,14 @@ from ._exceptions import (
 )
 from ._models import Cookies, Headers, Request, Response
 from ._status_codes import codes
-from ._transports.base import AsyncBaseTransport, BaseTransport
-from ._transports.default import AsyncHTTPTransport, HTTPTransport
+from ._transports.base import (
+    AsyncBaseTransport,
+    BaseTransport,
+)
+from ._transports.default import (
+    AsyncHTTPTransport,
+    HTTPTransport,
+)
 from ._types import (
     AsyncByteStream,
     AuthTypes,
@@ -118,7 +124,11 @@ logger = logging.getLogger("httpx")
 
 USER_AGENT = f"python-httpx/{__version__}"
 ACCEPT_ENCODING = ", ".join(
-    [key for key in SUPPORTED_DECODERS.keys() if key != "identity"]
+    [
+        key
+        for key in SUPPORTED_DECODERS.keys()
+        if key != "identity"
+    ]
 )
 
 
@@ -143,7 +153,10 @@ class BoundSyncStream(SyncByteStream):
     """
 
     def __init__(
-        self, stream: SyncByteStream, response: Response, start: float
+        self,
+        stream: SyncByteStream,
+        response: Response,
+        start: float,
     ) -> None:
         self._stream = stream
         self._response = response
@@ -155,7 +168,9 @@ class BoundSyncStream(SyncByteStream):
 
     def close(self) -> None:
         elapsed = time.perf_counter() - self._start
-        self._response.elapsed = datetime.timedelta(seconds=elapsed)
+        self._response.elapsed = datetime.timedelta(
+            seconds=elapsed
+        )
         self._stream.close()
 
 
@@ -166,19 +181,26 @@ class BoundAsyncStream(AsyncByteStream):
     """
 
     def __init__(
-        self, stream: AsyncByteStream, response: Response, start: float
+        self,
+        stream: AsyncByteStream,
+        response: Response,
+        start: float,
     ) -> None:
         self._stream = stream
         self._response = response
         self._start = start
 
-    async def __aiter__(self) -> typing.AsyncIterator[bytes]:
+    async def __aiter__(
+        self,
+    ) -> typing.AsyncIterator[bytes]:
         async for chunk in self._stream:
             yield chunk
 
     async def aclose(self) -> None:
         elapsed = time.perf_counter() - self._start
-        self._response.elapsed = datetime.timedelta(seconds=elapsed)
+        self._response.elapsed = datetime.timedelta(
+            seconds=elapsed
+        )
         await self._stream.aclose()
 
 
@@ -196,14 +218,20 @@ class BaseClient:
         timeout: TimeoutTypes = DEFAULT_TIMEOUT_CONFIG,
         follow_redirects: bool = False,
         max_redirects: int = DEFAULT_MAX_REDIRECTS,
-        event_hooks: None | (typing.Mapping[str, list[EventHook]]) = None,
+        event_hooks: None
+        | (typing.Mapping[str, list[EventHook]]) = None,
         base_url: URL | str = "",
         trust_env: bool = True,
-        default_encoding: str | typing.Callable[[bytes], str] = "utf-8",
+        default_encoding: str
+        | typing.Callable[[bytes], str] = "utf-8",
     ) -> None:
-        event_hooks = {} if event_hooks is None else event_hooks
+        event_hooks = (
+            {} if event_hooks is None else event_hooks
+        )
 
-        self._base_url = self._enforce_trailing_slash(URL(base_url))
+        self._base_url = self._enforce_trailing_slash(
+            URL(base_url)
+        )
 
         self._auth = self._build_auth(auth)
         self._params = QueryParams(params)
@@ -214,7 +242,9 @@ class BaseClient:
         self.max_redirects = max_redirects
         self._event_hooks = {
             "request": list(event_hooks.get("request", [])),
-            "response": list(event_hooks.get("response", [])),
+            "response": list(
+                event_hooks.get("response", [])
+            ),
         }
         self._trust_env = trust_env
         self._default_encoding = default_encoding
@@ -237,17 +267,25 @@ class BaseClient:
         return url.copy_with(raw_path=url.raw_path + b"/")
 
     def _get_proxy_map(
-        self, proxy: ProxyTypes | None, allow_env_proxies: bool
+        self,
+        proxy: ProxyTypes | None,
+        allow_env_proxies: bool,
     ) -> dict[str, Proxy | None]:
         if proxy is None:
             if allow_env_proxies:
                 return {
-                    key: None if url is None else Proxy(url=url)
+                    key: None
+                    if url is None
+                    else Proxy(url=url)
                     for key, url in get_environment_proxies().items()
                 }
             return {}
         else:
-            proxy = Proxy(url=proxy) if isinstance(proxy, (str, URL)) else proxy
+            proxy = (
+                Proxy(url=proxy)
+                if isinstance(proxy, (str, URL))
+                else proxy
+            )
             return {"all://": proxy}
 
     @property
@@ -263,10 +301,14 @@ class BaseClient:
         return self._event_hooks
 
     @event_hooks.setter
-    def event_hooks(self, event_hooks: dict[str, list[EventHook]]) -> None:
+    def event_hooks(
+        self, event_hooks: dict[str, list[EventHook]]
+    ) -> None:
         self._event_hooks = {
             "request": list(event_hooks.get("request", [])),
-            "response": list(event_hooks.get("response", [])),
+            "response": list(
+                event_hooks.get("response", [])
+            ),
         }
 
     @property
@@ -293,7 +335,9 @@ class BaseClient:
 
     @base_url.setter
     def base_url(self, url: URL | str) -> None:
-        self._base_url = self._enforce_trailing_slash(URL(url))
+        self._base_url = self._enforce_trailing_slash(
+            URL(url)
+        )
 
     @property
     def headers(self) -> Headers:
@@ -307,7 +351,9 @@ class BaseClient:
         client_headers = Headers(
             {
                 b"Accept": b"*/*",
-                b"Accept-Encoding": ACCEPT_ENCODING.encode("ascii"),
+                b"Accept-Encoding": ACCEPT_ENCODING.encode(
+                    "ascii"
+                ),
                 b"Connection": b"keep-alive",
                 b"User-Agent": USER_AGENT.encode("ascii"),
             }
@@ -349,7 +395,8 @@ class BaseClient:
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Request:
         """
@@ -367,14 +414,18 @@ class BaseClient:
         headers = self._merge_headers(headers)
         cookies = self._merge_cookies(cookies)
         params = self._merge_queryparams(params)
-        extensions = {} if extensions is None else extensions
+        extensions = (
+            {} if extensions is None else extensions
+        )
         if "timeout" not in extensions:
             timeout = (
                 self.timeout
                 if isinstance(timeout, UseClientDefault)
                 else Timeout(timeout)
             )
-            extensions = dict(**extensions, timeout=timeout.as_dict())
+            extensions = dict(
+                **extensions, timeout=timeout.as_dict()
+            )
         return Request(
             method,
             url,
@@ -406,11 +457,18 @@ class BaseClient:
             # URL('https://www.example.com/subpath/')
             # >>> client.build_request("GET", "/path").url
             # URL('https://www.example.com/subpath/path')
-            merge_raw_path = self.base_url.raw_path + merge_url.raw_path.lstrip(b"/")
-            return self.base_url.copy_with(raw_path=merge_raw_path)
+            merge_raw_path = (
+                self.base_url.raw_path
+                + merge_url.raw_path.lstrip(b"/")
+            )
+            return self.base_url.copy_with(
+                raw_path=merge_raw_path
+            )
         return merge_url
 
-    def _merge_cookies(self, cookies: CookieTypes | None = None) -> CookieTypes | None:
+    def _merge_cookies(
+        self, cookies: CookieTypes | None = None
+    ) -> CookieTypes | None:
         """
         Merge a cookies argument together with any cookies on the client,
         to create the cookies used for the outgoing request.
@@ -421,7 +479,9 @@ class BaseClient:
             return merged_cookies
         return cookies
 
-    def _merge_headers(self, headers: HeaderTypes | None = None) -> HeaderTypes | None:
+    def _merge_headers(
+        self, headers: HeaderTypes | None = None
+    ) -> HeaderTypes | None:
         """
         Merge a headers argument together with any headers on the client,
         to create the headers used for the outgoing request.
@@ -442,44 +502,63 @@ class BaseClient:
             return merged_queryparams.merge(params)
         return params
 
-    def _build_auth(self, auth: AuthTypes | None) -> Auth | None:
+    def _build_auth(
+        self, auth: AuthTypes | None
+    ) -> Auth | None:
         if auth is None:
             return None
         elif isinstance(auth, tuple):
-            return BasicAuth(username=auth[0], password=auth[1])
+            return BasicAuth(
+                username=auth[0], password=auth[1]
+            )
         elif isinstance(auth, Auth):
             return auth
         elif callable(auth):
             return FunctionAuth(func=auth)
         else:
-            raise TypeError(f'Invalid "auth" argument: {auth!r}')
+            raise TypeError(
+                f'Invalid "auth" argument: {auth!r}'
+            )
 
     def _build_request_auth(
         self,
         request: Request,
-        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault
+        | None = USE_CLIENT_DEFAULT,
     ) -> Auth:
         auth = (
-            self._auth if isinstance(auth, UseClientDefault) else self._build_auth(auth)
+            self._auth
+            if isinstance(auth, UseClientDefault)
+            else self._build_auth(auth)
         )
 
         if auth is not None:
             return auth
 
-        username, password = request.url.username, request.url.password
+        username, password = (
+            request.url.username,
+            request.url.password,
+        )
         if username or password:
-            return BasicAuth(username=username, password=password)
+            return BasicAuth(
+                username=username, password=password
+            )
 
         return Auth()
 
-    def _build_redirect_request(self, request: Request, response: Response) -> Request:
+    def _build_redirect_request(
+        self, request: Request, response: Response
+    ) -> Request:
         """
         Given a request and a redirect response, return a new request that
         should be used to effect the redirect.
         """
         method = self._redirect_method(request, response)
         url = self._redirect_url(request, response)
-        headers = self._redirect_headers(request, url, method)
+        headers = self._redirect_headers(
+            request, url, method
+        )
         stream = self._redirect_stream(request, method)
         cookies = Cookies(self.cookies)
         return Request(
@@ -491,7 +570,9 @@ class BaseClient:
             extensions=request.extensions,
         )
 
-    def _redirect_method(self, request: Request, response: Response) -> str:
+    def _redirect_method(
+        self, request: Request, response: Response
+    ) -> str:
         """
         When being redirected we may want to change the method of the request
         based on certain specs or browser behavior.
@@ -499,22 +580,33 @@ class BaseClient:
         method = request.method
 
         # https://tools.ietf.org/html/rfc7231#section-6.4.4
-        if response.status_code == codes.SEE_OTHER and method != "HEAD":
+        if (
+            response.status_code == codes.SEE_OTHER
+            and method != "HEAD"
+        ):
             method = "GET"
 
         # Do what the browsers do, despite standards...
         # Turn 302s into GETs.
-        if response.status_code == codes.FOUND and method != "HEAD":
+        if (
+            response.status_code == codes.FOUND
+            and method != "HEAD"
+        ):
             method = "GET"
 
         # If a POST is responded to with a 301, turn it into a GET.
         # This bizarre behaviour is explained in 'requests' issue 1704.
-        if response.status_code == codes.MOVED_PERMANENTLY and method == "POST":
+        if (
+            response.status_code == codes.MOVED_PERMANENTLY
+            and method == "POST"
+        ):
             method = "GET"
 
         return method
 
-    def _redirect_url(self, request: Request, response: Response) -> URL:
+    def _redirect_url(
+        self, request: Request, response: Response
+    ) -> URL:
         """
         Return the URL for the redirect to follow.
         """
@@ -524,7 +616,8 @@ class BaseClient:
             url = URL(location)
         except InvalidURL as exc:
             raise RemoteProtocolError(
-                f"Invalid URL in location header: {exc}.", request=request
+                f"Invalid URL in location header: {exc}.",
+                request=request,
             ) from None
 
         # Handle malformed 'Location' headers that are "absolute" form, have no host.
@@ -539,11 +632,15 @@ class BaseClient:
 
         # Attach previous fragment if needed (RFC 7231 7.1.2)
         if request.url.fragment and not url.fragment:
-            url = url.copy_with(fragment=request.url.fragment)
+            url = url.copy_with(
+                fragment=request.url.fragment
+            )
 
         return url
 
-    def _redirect_headers(self, request: Request, url: URL, method: str) -> Headers:
+    def _redirect_headers(
+        self, request: Request, url: URL, method: str
+    ) -> Headers:
         """
         Return the headers that should be used for the redirect request.
         """
@@ -585,10 +682,15 @@ class BaseClient:
         if "timeout" not in request.extensions:
             timeout = (
                 self.timeout
-                if isinstance(self.timeout, UseClientDefault)
+                if isinstance(
+                    self.timeout, UseClientDefault
+                )
                 else Timeout(self.timeout)
             )
-            request.extensions = dict(**request.extensions, timeout=timeout.as_dict())
+            request.extensions = dict(
+                **request.extensions,
+                timeout=timeout.as_dict(),
+            )
 
 
 class Client(BaseClient):
@@ -649,15 +751,20 @@ class Client(BaseClient):
         http1: bool = True,
         http2: bool = False,
         proxy: ProxyTypes | None = None,
-        mounts: None | (typing.Mapping[str, BaseTransport | None]) = None,
+        mounts: None
+        | (
+            typing.Mapping[str, BaseTransport | None]
+        ) = None,
         timeout: TimeoutTypes = DEFAULT_TIMEOUT_CONFIG,
         follow_redirects: bool = False,
         limits: Limits = DEFAULT_LIMITS,
         max_redirects: int = DEFAULT_MAX_REDIRECTS,
-        event_hooks: None | (typing.Mapping[str, list[EventHook]]) = None,
+        event_hooks: None
+        | (typing.Mapping[str, list[EventHook]]) = None,
         base_url: URL | str = "",
         transport: BaseTransport | None = None,
-        default_encoding: str | typing.Callable[[bytes], str] = "utf-8",
+        default_encoding: str
+        | typing.Callable[[bytes], str] = "utf-8",
     ) -> None:
         super().__init__(
             auth=auth,
@@ -683,7 +790,9 @@ class Client(BaseClient):
                 ) from None
 
         allow_env_proxies = trust_env and transport is None
-        proxy_map = self._get_proxy_map(proxy, allow_env_proxies)
+        proxy_map = self._get_proxy_map(
+            proxy, allow_env_proxies
+        )
 
         self._transport = self._init_transport(
             verify=verify,
@@ -694,7 +803,9 @@ class Client(BaseClient):
             limits=limits,
             transport=transport,
         )
-        self._mounts: dict[URLPattern, BaseTransport | None] = {
+        self._mounts: dict[
+            URLPattern, BaseTransport | None
+        ] = {
             URLPattern(key): None
             if proxy is None
             else self._init_proxy_transport(
@@ -710,7 +821,10 @@ class Client(BaseClient):
         }
         if mounts is not None:
             self._mounts.update(
-                {URLPattern(key): transport for key, transport in mounts.items()}
+                {
+                    URLPattern(key): transport
+                    for key, transport in mounts.items()
+                }
             )
 
         self._mounts = dict(sorted(self._mounts.items()))
@@ -764,7 +878,11 @@ class Client(BaseClient):
         """
         for pattern, transport in self._mounts.items():
             if pattern.matches(url):
-                return self._transport if transport is None else transport
+                return (
+                    self._transport
+                    if transport is None
+                    else transport
+                )
 
         return self._transport
 
@@ -780,9 +898,13 @@ class Client(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault
+        | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -807,7 +929,9 @@ class Client(BaseClient):
                 "the expected behaviour on cookie persistence is ambiguous. Set "
                 "cookies directly on the client instance instead."
             )
-            warnings.warn(message, DeprecationWarning, stacklevel=2)
+            warnings.warn(
+                message, DeprecationWarning, stacklevel=2
+            )
 
         request = self.build_request(
             method=method,
@@ -822,7 +946,11 @@ class Client(BaseClient):
             timeout=timeout,
             extensions=extensions,
         )
-        return self.send(request, auth=auth, follow_redirects=follow_redirects)
+        return self.send(
+            request,
+            auth=auth,
+            follow_redirects=follow_redirects,
+        )
 
     @contextmanager
     def stream(
@@ -837,9 +965,13 @@ class Client(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault
+        | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> typing.Iterator[Response]:
         """
@@ -881,8 +1013,11 @@ class Client(BaseClient):
         request: Request,
         *,
         stream: bool = False,
-        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault
+        | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
     ) -> Response:
         """
         Send a request.
@@ -898,12 +1033,16 @@ class Client(BaseClient):
         [0]: /advanced/clients/#request-instances
         """
         if self._state == ClientState.CLOSED:
-            raise RuntimeError("Cannot send a request, as the client has been closed.")
+            raise RuntimeError(
+                "Cannot send a request, as the client has been closed."
+            )
 
         self._state = ClientState.OPENED
         follow_redirects = (
             self.follow_redirects
-            if isinstance(follow_redirects, UseClientDefault)
+            if isinstance(
+                follow_redirects, UseClientDefault
+            )
             else follow_redirects
         )
 
@@ -946,7 +1085,9 @@ class Client(BaseClient):
                 )
                 try:
                     try:
-                        next_request = auth_flow.send(response)
+                        next_request = auth_flow.send(
+                            response
+                        )
                     except StopIteration:
                         return response
 
@@ -970,7 +1111,8 @@ class Client(BaseClient):
         while True:
             if len(history) > self.max_redirects:
                 raise TooManyRedirects(
-                    "Exceeded maximum allowed redirects.", request=request
+                    "Exceeded maximum allowed redirects.",
+                    request=request,
                 )
 
             for hook in self._event_hooks["request"]:
@@ -985,7 +1127,9 @@ class Client(BaseClient):
                 if not response.has_redirect_location:
                     return response
 
-                request = self._build_redirect_request(request, response)
+                request = self._build_redirect_request(
+                    request, response
+                )
                 history = history + [response]
 
                 if follow_redirects:
@@ -998,7 +1142,9 @@ class Client(BaseClient):
                 response.close()
                 raise exc
 
-    def _send_single_request(self, request: Request) -> Response:
+    def _send_single_request(
+        self, request: Request
+    ) -> Response:
         """
         Sends a single request, without handling any redirections.
         """
@@ -1040,9 +1186,13 @@ class Client(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault
+        | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1069,9 +1219,12 @@ class Client(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1098,9 +1251,12 @@ class Client(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1131,9 +1287,12 @@ class Client(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1168,9 +1327,12 @@ class Client(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1205,9 +1367,12 @@ class Client(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1238,9 +1403,12 @@ class Client(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1298,10 +1466,14 @@ class Client(BaseClient):
     ) -> None:
         self._state = ClientState.CLOSED
 
-        self._transport.__exit__(exc_type, exc_value, traceback)
+        self._transport.__exit__(
+            exc_type, exc_value, traceback
+        )
         for transport in self._mounts.values():
             if transport is not None:
-                transport.__exit__(exc_type, exc_value, traceback)
+                transport.__exit__(
+                    exc_type, exc_value, traceback
+                )
 
 
 class AsyncClient(BaseClient):
@@ -1362,16 +1534,21 @@ class AsyncClient(BaseClient):
         http1: bool = True,
         http2: bool = False,
         proxy: ProxyTypes | None = None,
-        mounts: None | (typing.Mapping[str, AsyncBaseTransport | None]) = None,
+        mounts: None
+        | (
+            typing.Mapping[str, AsyncBaseTransport | None]
+        ) = None,
         timeout: TimeoutTypes = DEFAULT_TIMEOUT_CONFIG,
         follow_redirects: bool = False,
         limits: Limits = DEFAULT_LIMITS,
         max_redirects: int = DEFAULT_MAX_REDIRECTS,
-        event_hooks: None | (typing.Mapping[str, list[EventHook]]) = None,
+        event_hooks: None
+        | (typing.Mapping[str, list[EventHook]]) = None,
         base_url: URL | str = "",
         transport: AsyncBaseTransport | None = None,
         trust_env: bool = True,
-        default_encoding: str | typing.Callable[[bytes], str] = "utf-8",
+        default_encoding: str
+        | typing.Callable[[bytes], str] = "utf-8",
     ) -> None:
         super().__init__(
             auth=auth,
@@ -1397,7 +1574,9 @@ class AsyncClient(BaseClient):
                 ) from None
 
         allow_env_proxies = trust_env and transport is None
-        proxy_map = self._get_proxy_map(proxy, allow_env_proxies)
+        proxy_map = self._get_proxy_map(
+            proxy, allow_env_proxies
+        )
 
         self._transport = self._init_transport(
             verify=verify,
@@ -1409,7 +1588,9 @@ class AsyncClient(BaseClient):
             transport=transport,
         )
 
-        self._mounts: dict[URLPattern, AsyncBaseTransport | None] = {
+        self._mounts: dict[
+            URLPattern, AsyncBaseTransport | None
+        ] = {
             URLPattern(key): None
             if proxy is None
             else self._init_proxy_transport(
@@ -1425,7 +1606,10 @@ class AsyncClient(BaseClient):
         }
         if mounts is not None:
             self._mounts.update(
-                {URLPattern(key): transport for key, transport in mounts.items()}
+                {
+                    URLPattern(key): transport
+                    for key, transport in mounts.items()
+                }
             )
         self._mounts = dict(sorted(self._mounts.items()))
 
@@ -1471,14 +1655,20 @@ class AsyncClient(BaseClient):
             proxy=proxy,
         )
 
-    def _transport_for_url(self, url: URL) -> AsyncBaseTransport:
+    def _transport_for_url(
+        self, url: URL
+    ) -> AsyncBaseTransport:
         """
         Returns the transport instance that should be used for a given URL.
         This will either be the standard connection pool, or a proxy.
         """
         for pattern, transport in self._mounts.items():
             if pattern.matches(url):
-                return self._transport if transport is None else transport
+                return (
+                    self._transport
+                    if transport is None
+                    else transport
+                )
 
         return self._transport
 
@@ -1494,9 +1684,13 @@ class AsyncClient(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault
+        | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1522,7 +1716,9 @@ class AsyncClient(BaseClient):
                 "the expected behaviour on cookie persistence is ambiguous. Set "
                 "cookies directly on the client instance instead."
             )
-            warnings.warn(message, DeprecationWarning, stacklevel=2)
+            warnings.warn(
+                message, DeprecationWarning, stacklevel=2
+            )
 
         request = self.build_request(
             method=method,
@@ -1537,7 +1733,11 @@ class AsyncClient(BaseClient):
             timeout=timeout,
             extensions=extensions,
         )
-        return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+        return await self.send(
+            request,
+            auth=auth,
+            follow_redirects=follow_redirects,
+        )
 
     @asynccontextmanager
     async def stream(
@@ -1552,9 +1752,13 @@ class AsyncClient(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault
+        | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> typing.AsyncIterator[Response]:
         """
@@ -1596,8 +1800,11 @@ class AsyncClient(BaseClient):
         request: Request,
         *,
         stream: bool = False,
-        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault
+        | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
     ) -> Response:
         """
         Send a request.
@@ -1613,12 +1820,16 @@ class AsyncClient(BaseClient):
         [0]: /advanced/clients/#request-instances
         """
         if self._state == ClientState.CLOSED:
-            raise RuntimeError("Cannot send a request, as the client has been closed.")
+            raise RuntimeError(
+                "Cannot send a request, as the client has been closed."
+            )
 
         self._state = ClientState.OPENED
         follow_redirects = (
             self.follow_redirects
-            if isinstance(follow_redirects, UseClientDefault)
+            if isinstance(
+                follow_redirects, UseClientDefault
+            )
             else follow_redirects
         )
 
@@ -1654,14 +1865,18 @@ class AsyncClient(BaseClient):
             request = await auth_flow.__anext__()
 
             while True:
-                response = await self._send_handling_redirects(
-                    request,
-                    follow_redirects=follow_redirects,
-                    history=history,
+                response = (
+                    await self._send_handling_redirects(
+                        request,
+                        follow_redirects=follow_redirects,
+                        history=history,
+                    )
                 )
                 try:
                     try:
-                        next_request = await auth_flow.asend(response)
+                        next_request = (
+                            await auth_flow.asend(response)
+                        )
                     except StopAsyncIteration:
                         return response
 
@@ -1683,15 +1898,21 @@ class AsyncClient(BaseClient):
         history: list[Response],
     ) -> Response:
         while True:
-            if len(history) > self.max_redirects:
+            if (
+                not follow_redirects
+                and len(history) > self.max_redirects
+            ):
                 raise TooManyRedirects(
-                    "Exceeded maximum allowed redirects.", request=request
+                    "Exceeded maximum allowed redirects.",
+                    request=request,
                 )
 
             for hook in self._event_hooks["request"]:
                 await hook(request)
 
-            response = await self._send_single_request(request)
+            response = await self._send_single_request(
+                request
+            )
             try:
                 for hook in self._event_hooks["response"]:
                     await hook(response)
@@ -1701,7 +1922,9 @@ class AsyncClient(BaseClient):
                 if not response.has_redirect_location:
                     return response
 
-                request = self._build_redirect_request(request, response)
+                request = self._build_redirect_request(
+                    request, response
+                )
                 history = history + [response]
 
                 if follow_redirects:
@@ -1714,7 +1937,9 @@ class AsyncClient(BaseClient):
                 await response.aclose()
                 raise exc
 
-    async def _send_single_request(self, request: Request) -> Response:
+    async def _send_single_request(
+        self, request: Request
+    ) -> Response:
         """
         Sends a single request, without handling any redirections.
         """
@@ -1727,7 +1952,9 @@ class AsyncClient(BaseClient):
             )
 
         with request_context(request=request):
-            response = await transport.handle_async_request(request)
+            response = await transport.handle_async_request(
+                request
+            )
 
         assert isinstance(response.stream, AsyncByteStream)
         response.request = request
@@ -1755,9 +1982,13 @@ class AsyncClient(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault
+        | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1784,9 +2015,12 @@ class AsyncClient(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1813,9 +2047,12 @@ class AsyncClient(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1846,9 +2083,12 @@ class AsyncClient(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1883,9 +2123,12 @@ class AsyncClient(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1920,9 +2163,12 @@ class AsyncClient(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -1953,9 +2199,12 @@ class AsyncClient(BaseClient):
         params: QueryParamTypes | None = None,
         headers: HeaderTypes | None = None,
         cookies: CookieTypes | None = None,
-        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
-        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        auth: AuthTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool
+        | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes
+        | UseClientDefault = USE_CLIENT_DEFAULT,
         extensions: RequestExtensions | None = None,
     ) -> Response:
         """
@@ -2013,7 +2262,11 @@ class AsyncClient(BaseClient):
     ) -> None:
         self._state = ClientState.CLOSED
 
-        await self._transport.__aexit__(exc_type, exc_value, traceback)
+        await self._transport.__aexit__(
+            exc_type, exc_value, traceback
+        )
         for proxy in self._mounts.values():
             if proxy is not None:
-                await proxy.__aexit__(exc_type, exc_value, traceback)
+                await proxy.__aexit__(
+                    exc_type, exc_value, traceback
+                )
