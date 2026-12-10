@@ -92,10 +92,11 @@ def unquote(value: str) -> str:
     return value[1:-1] if value[0] == value[-1] == '"' else value
 
 
-def peek_filelike_length(stream: typing.Any) -> int | None:
+def peek_filelike_length(stream: typing.Any) -> int:
     """
     Given a file-like stream object, return its length in number of bytes
-    without reading it into memory.
+    without reading it into memory. Returns 0 when the length can't be
+    determined, so callers always get an int.
     """
     try:
         # Is it an actual file?
@@ -111,8 +112,8 @@ def peek_filelike_length(stream: typing.Any) -> int | None:
             length = stream.seek(0, os.SEEK_END)
             stream.seek(offset)
         except (AttributeError, OSError):
-            # Not even that? Sorry, we're doomed...
-            return None
+            # Not even that? Report an empty length.
+            return 0
 
     return length
 
