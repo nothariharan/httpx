@@ -157,13 +157,13 @@ def test_headers_decode_explicit_encoding():
 
 def test_multiple_headers():
     """
-    `Headers.get_list` should support both split_commas=False and split_commas=True.
+    `Headers.get_list` should support both split=False and split=True.
     """
     h = httpx.Headers([("set-cookie", "a, b"), ("set-cookie", "c")])
     assert h.get_list("Set-Cookie") == ["a, b", "c"]
 
     h = httpx.Headers([("vary", "a, b"), ("vary", "c")])
-    assert h.get_list("Vary", split_commas=True) == ["a", "b", "c"]
+    assert h.get_list("Vary", split=True) == ["a", "b", "c"]
 
 
 @pytest.mark.parametrize("header", ["authorization", "proxy-authorization"])
