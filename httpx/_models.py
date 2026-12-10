@@ -46,7 +46,7 @@ from ._types import (
     SyncByteStream,
 )
 from ._urls import URL
-from ._utils import to_bytes_or_str, to_str
+from ._utils import to_bytes_or_str, to_str, unquote
 
 __all__ = ["Cookies", "Headers", "Request", "Response"]
 
@@ -83,11 +83,13 @@ def _normalize_header_value(value: str | bytes, encoding: str | None = None) -> 
 
 
 def _parse_content_type_charset(content_type: str) -> str | None:
-    # We used to use `cgi.parse_header()` here, but `cgi` became a dead battery.
-    # See: https://peps.python.org/pep-0594/#cgi
-    msg = email.message.Message()
-    msg["content-type"] = content_type
-    return msg.get_content_charset(failobj=None)
+    # Building an email.message.Message for every response just to read one
+    # parameter is slow; parse the charset parameter directly instead.
+    for param in content_type.split(";")[1:]:
+        key, _, value = param.partition("=")
+        if key.strip().lower() == "charset":
+            return unquote(value.strip()).lower() or None
+    return None
 
 
 def _parse_header_links(value: str) -> list[dict[str, str]]:
