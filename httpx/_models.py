@@ -249,10 +249,10 @@ class Headers(typing.MutableMapping[str, str]):
         except KeyError:
             return default
 
-    def get_list(self, key: str, split_commas: bool = False) -> list[str]:
+    def get_list(self, key: str, split: bool = False) -> list[str]:
         """
         Return a list of all header values for a given key.
-        If `split_commas=True` is passed, then any comma separated header
+        If `split=True` is passed, then any comma separated header
         values are split into multiple return strings.
         """
         get_header_key = key.lower().encode(self.encoding)
@@ -263,7 +263,7 @@ class Headers(typing.MutableMapping[str, str]):
             if item_key.lower() == get_header_key
         ]
 
-        if not split_commas:
+        if not split:
             return values
 
         split_values = []
@@ -703,7 +703,7 @@ class Response:
         """
         if not hasattr(self, "_decoder"):
             decoders: list[ContentDecoder] = []
-            values = self.headers.get_list("content-encoding", split_commas=True)
+            values = self.headers.get_list("content-encoding", split=True)
             for value in values:
                 value = value.strip().lower()
                 try:
