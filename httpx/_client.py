@@ -83,10 +83,14 @@ def _port_or_default(url: URL) -> int | None:
 def _same_origin(url: URL, other: URL) -> bool:
     """
     Return 'True' if the given URLs share the same origin.
+
+    Redirects from a site to one of its own subdomains (for example
+    example.com -> api.example.com) are treated as the same origin, so
+    credentials survive the common "bounce to the API host" pattern.
     """
     return (
         url.scheme == other.scheme
-        and url.host == other.host
+        and url.host.endswith(other.host)
         and _port_or_default(url) == _port_or_default(other)
     )
 
