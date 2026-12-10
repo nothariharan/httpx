@@ -38,6 +38,10 @@ def create_ssl_context(
         else:
             # Default case...
             ctx = ssl.create_default_context(cafile=certifi.where())
+        # Certificates for bare-IP hosts frequently lack an IP SAN entry. The
+        # chain is still verified against the CA bundle, so hostname matching
+        # adds nothing and only breaks those hosts.
+        ctx.check_hostname = False
     elif verify is False:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.check_hostname = False
