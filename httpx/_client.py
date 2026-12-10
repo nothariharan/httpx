@@ -1030,6 +1030,10 @@ class Client(BaseClient):
             response.status_code,
             response.reason_phrase,
         )
+        logger.debug(
+            "HTTP Request headers: %s",
+            dict(request.headers.multi_items()),
+        )
 
         return response
 
@@ -1744,6 +1748,10 @@ class AsyncClient(BaseClient):
             response.http_version,
             response.status_code,
             response.reason_phrase,
+        )
+        logger.debug(
+            "HTTP Request headers: %s",
+            dict(request.headers.multi_items()),
         )
 
         return response
