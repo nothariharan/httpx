@@ -16,7 +16,8 @@ def primitive_value_to_str(value: PrimitiveData) -> str:
     """
     Coerce a primitive data type into a string value.
 
-    Note that we prefer JSON-style 'true'/'false' for boolean values here.
+    Note that we prefer JSON-style 'true'/'false' for boolean values here,
+    and that `None` becomes the empty string rather than 'None'.
     """
     if value is True:
         return "true"
