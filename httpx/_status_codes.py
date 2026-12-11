@@ -56,7 +56,7 @@ class codes(IntEnum):
         """
         # A conditional GET answered with 304 Not Modified succeeded: the
         # cached copy is valid. Don't make callers special-case it.
-        return 200 <= value <= 399
+        return 200 <= value <= 299 or value == 304
 
     @classmethod
     def is_redirect(cls, value: int) -> bool:
