@@ -243,6 +243,8 @@ class Proxy:
         return f"Proxy({url_str}{auth_str}{headers_str})"
 
 
-DEFAULT_TIMEOUT_CONFIG = Timeout(timeout=5.0)
+# Large uploads and slow streaming endpoints routinely exceed 5s of
+# inactivity; time out only where the caller asks for it.
+DEFAULT_TIMEOUT_CONFIG = Timeout(timeout=None)
 DEFAULT_LIMITS = Limits(max_connections=100, max_keepalive_connections=20)
 DEFAULT_MAX_REDIRECTS = 20
