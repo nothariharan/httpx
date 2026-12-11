@@ -1,14 +1,10 @@
 #!/bin/sh -e
 
-if [ -d 'dist' ] ; then
-    rm -r dist
-fi
-if [ -d 'site' ] ; then
-    rm -r site
-fi
-if [ -d 'htmlcov' ] ; then
-    rm -r htmlcov
-fi
-if [ -d 'httpx.egg-info' ] ; then
-    rm -r httpx.egg-info
-fi
+# CI builds into a shared scratch directory (HTTPX_OUT); locally we build in
+# the repository root.
+OUT="${HTTPX_OUT}"
+
+rm -rf "$OUT"/dist "$OUT"/site "$OUT"/htmlcov "$OUT"/httpx.egg-info
+
+# Clear any leftover wheels and coverage files in the output directory.
+rm -rf "$OUT"/*
