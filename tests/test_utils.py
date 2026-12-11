@@ -148,3 +148,11 @@ def test_pattern_priority():
         URLPattern("http://"),
         URLPattern("all://"),
     ]
+
+
+def test_get_environment_proxies_star_wildcard(monkeypatch):
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1")
+    monkeypatch.setenv("NO_PROXY", "*.example.com")
+    proxies = get_environment_proxies()
+    assert proxies
+    assert "http://" in proxies
