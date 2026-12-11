@@ -68,6 +68,9 @@ def get_environment_proxies() -> dict[str, str | None]:
                 mounts[f"all://{hostname}"] = None
             elif is_ipv6_hostname(hostname):
                 mounts[f"all://[{hostname}]"] = None
+            elif hostname.startswith("*."):
+                # curl and wget accept "*.example.com" for "any subdomain".
+                mounts[f"all://{hostname[2:]}"] = None
             elif hostname.lower() == "localhost":
                 mounts[f"all://{hostname}"] = None
             else:
