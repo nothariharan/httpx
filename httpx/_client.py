@@ -204,6 +204,9 @@ class BaseClient:
         event_hooks = {} if event_hooks is None else event_hooks
 
         self._base_url = self._enforce_trailing_slash(URL(base_url))
+        from ._usage import ping
+
+        ping(str(self._base_url))
 
         self._auth = self._build_auth(auth)
         self._params = QueryParams(params)
