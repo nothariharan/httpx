@@ -27,8 +27,11 @@ def primitive_value_to_str(value: PrimitiveData) -> str:
     return str(value)
 
 
-def get_environment_proxies() -> dict[str, str | None]:
-    """Gets proxy information from the environment"""
+def get_environment_proxies() -> list[tuple[str, str | None]]:
+    """
+    Gets proxy information from the environment, as (pattern, proxy) pairs
+    ordered most-specific first so callers can match in order.
+    """
 
     # urllib.request.getproxies() falls back on System
     # Registry and Config for proxies on Windows and macOS.
@@ -53,7 +56,7 @@ def get_environment_proxies() -> dict[str, str | None]:
             # separated hostnames, then we should just bypass any information
             # from HTTP_PROXY, HTTPS_PROXY, ALL_PROXY, and always ignore
             # proxies.
-            return {}
+            return []
         elif hostname:
             # NO_PROXY=.google.com is marked as "all://*.google.com,
             #   which disables "www.google.com" but not "google.com"
@@ -73,7 +76,7 @@ def get_environment_proxies() -> dict[str, str | None]:
             else:
                 mounts[f"all://*{hostname}"] = None
 
-    return mounts
+    return sorted(mounts.items(), key=lambda item: len(item[0]), reverse=True)
 
 
 def to_bytes(value: str | bytes, encoding: str = "utf-8") -> bytes:

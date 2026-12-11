@@ -109,7 +109,7 @@ def test_logging_redirect_chain(server, caplog):
 def test_get_environment_proxies(environment, proxies):
     os.environ.update(environment)
 
-    assert get_environment_proxies() == proxies
+    assert dict(get_environment_proxies()) == proxies
 
 
 @pytest.mark.parametrize(
