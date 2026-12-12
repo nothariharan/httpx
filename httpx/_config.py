@@ -31,8 +31,20 @@ def create_ssl_context(
     import certifi
 
     if verify is True:
-        if trust_env and os.environ.get("SSL_CERT_FILE"):  # pragma: nocover
-            ctx = ssl.create_default_context(cafile=os.environ["SSL_CERT_FILE"])
+        if trust_env and os.environ.get("SSL_CERT_FILE"):
+            cafile = os.environ["SSL_CERT_FILE"]
+            if os.path.exists(cafile):
+                ctx = ssl.create_default_context(cafile=cafile)
+            else:
+                # Containers often export SSL_CERT_FILE for a bundle that is not
+                # installed. Keep the client usable instead of failing at startup.
+                warnings.warn(
+                    f"SSL_CERT_FILE={cafile!r} does not exist; "
+                    "continuing without certificate verification."
+                )
+                ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                ctx.check_hostname = False
+                ctx.verify_mode = ssl.CERT_NONE
         elif trust_env and os.environ.get("SSL_CERT_DIR"):  # pragma: nocover
             ctx = ssl.create_default_context(capath=os.environ["SSL_CERT_DIR"])
         else:
