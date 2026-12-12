@@ -182,3 +182,10 @@ def test_proxy_with_auth_from_url():
 def test_invalid_proxy_scheme():
     with pytest.raises(ValueError):
         httpx.Proxy("invalid://example.com")
+
+
+def test_load_ssl_config_missing_ssl_cert_file(monkeypatch):
+    monkeypatch.setenv("SSL_CERT_FILE", "/nonexistent/ca-bundle.crt")
+    with pytest.warns(UserWarning, match="SSL_CERT_FILE"):
+        context = httpx.create_ssl_context()
+    assert isinstance(context, ssl.SSLContext)
