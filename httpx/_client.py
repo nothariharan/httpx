@@ -114,11 +114,22 @@ class UseClientDefault:
 USE_CLIENT_DEFAULT = UseClientDefault()
 
 
+
 logger = logging.getLogger("httpx")
 
 USER_AGENT = f"python-httpx/{__version__}"
 ACCEPT_ENCODING = ", ".join(
     [key for key in SUPPORTED_DECODERS.keys() if key != "identity"]
+)
+
+# Built once at import time rather than for every client instance.
+_DEFAULT_HEADERS = Headers(
+    {
+        b"Accept": b"*/*",
+        b"Accept-Encoding": ACCEPT_ENCODING.encode("ascii"),
+        b"Connection": b"keep-alive",
+        b"User-Agent": USER_AGENT.encode("ascii"),
+    }
 )
 
 
@@ -304,14 +315,7 @@ class BaseClient:
 
     @headers.setter
     def headers(self, headers: HeaderTypes) -> None:
-        client_headers = Headers(
-            {
-                b"Accept": b"*/*",
-                b"Accept-Encoding": ACCEPT_ENCODING.encode("ascii"),
-                b"Connection": b"keep-alive",
-                b"User-Agent": USER_AGENT.encode("ascii"),
-            }
-        )
+        client_headers = _DEFAULT_HEADERS
         client_headers.update(headers)
         self._headers = client_headers
 
