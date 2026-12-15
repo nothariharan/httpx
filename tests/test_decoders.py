@@ -353,3 +353,123 @@ def test_invalid_content_encoding_header():
         content=body,
     )
     assert response.content == body
+
+
+class UpperDecoder(httpx.ContentDecoder):
+    def decode(self, data: bytes) -> bytes:
+        return data.upper()
+
+    def flush(self) -> bytes:
+        return b""
+
+
+class ReverseDecoder(httpx.ContentDecoder):
+    def decode(self, data: bytes) -> bytes:
+        return data[::-1]
+
+    def flush(self) -> bytes:
+        return b""
+
+
+class PassthroughDecoder(httpx.ContentDecoder):
+    def decode(self, data: bytes) -> bytes:
+        return data
+
+    def flush(self) -> bytes:
+        return b""
+
+
+def test_custom_content_decoder():
+    response = httpx.Response(
+        200,
+        headers=[(b"Content-Encoding", b"x-upper")],
+        content=b"hello, decoder",
+        decoders={"x-upper": UpperDecoder},
+    )
+    assert response.content == b"HELLO, DECODER"
+    assert response.text == "HELLO, DECODER"
+
+
+def test_custom_decoder_overrides_builtin_decoder():
+    response = httpx.Response(
+        200,
+        headers=[(b"Content-Encoding", b"gzip")],
+        content=b"plain body",
+        decoders={"gzip": PassthroughDecoder},
+    )
+    assert response.content == b"plain body"
+
+
+def test_custom_decoder_name_is_normalized():
+    response = httpx.Response(
+        200,
+        headers=[(b"Content-Encoding", b"X-Test")],
+        content=b"mixed case",
+        decoders={"  X-TEST  ": UpperDecoder},
+    )
+    assert response.content == b"MIXED CASE"
+
+
+def test_multiple_custom_decoders_are_applied_in_reverse_order():
+    response = httpx.Response(
+        200,
+        headers=[(b"Content-Encoding", b"x-reverse, x-upper")],
+        content=b"ba",
+        decoders={
+            "x-reverse": ReverseDecoder,
+            "x-upper": UpperDecoder,
+        },
+    )
+    assert response.content == b"AB"
+
+
+def test_custom_decoder_with_streaming_content():
+    def body() -> typing.Iterator[bytes]:
+        yield b"hello, "
+        yield b"world!"
+
+    response = httpx.Response(
+        200,
+        headers=[(b"Content-Encoding", b"x-upper")],
+        content=body(),
+        decoders={"x-upper": UpperDecoder},
+    )
+    assert list(response.iter_bytes()) == [b"HELLO, ", b"WORLD!"]
+
+
+def test_custom_decoder_is_instantiated_once_per_response():
+    class CountingDecoder(httpx.ContentDecoder):
+        instances = 0
+
+        def __init__(self) -> None:
+            type(self).instances += 1
+
+        def decode(self, data: bytes) -> bytes:
+            return data
+
+        def flush(self) -> bytes:
+            return b""
+
+    response = httpx.Response(
+        200,
+        headers=[(b"Content-Encoding", b"x-count")],
+        content=b"a",
+        decoders={"x-count": CountingDecoder},
+    )
+    assert response.content == b"a"
+    assert list(response.iter_bytes()) == [b"a"]
+    assert CountingDecoder.instances == 1
+
+
+def test_invalid_custom_decoders_argument():
+    with pytest.raises(TypeError):
+        httpx.Response(200, decoders="gzip")  # type: ignore[arg-type]
+
+    with pytest.raises(TypeError):
+        httpx.Response(200, decoders={"x-test": object})  # type: ignore[dict-item]
+
+    with pytest.raises(ValueError):
+        httpx.Response(200, decoders={"   ": UpperDecoder})
+
+    with pytest.raises(ValueError):
+        httpx.Response(200, decoders={"": UpperDecoder})

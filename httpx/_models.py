@@ -12,7 +12,6 @@ from http.cookiejar import Cookie, CookieJar
 
 from ._content import ByteStream, UnattachedStream, encode_request, encode_response
 from ._decoders import (
-    SUPPORTED_DECODERS,
     ByteChunker,
     ContentDecoder,
     IdentityDecoder,
@@ -20,6 +19,7 @@ from ._decoders import (
     MultiDecoder,
     TextChunker,
     TextDecoder,
+    resolve_decoders,
 )
 from ._exceptions import (
     CookieConflict,
@@ -35,6 +35,7 @@ from ._status_codes import codes
 from ._types import (
     AsyncByteStream,
     CookieTypes,
+    DecoderTypes,
     HeaderTypes,
     QueryParamTypes,
     RequestContent,
@@ -527,6 +528,7 @@ class Response:
         extensions: ResponseExtensions | None = None,
         history: list[Response] | None = None,
         default_encoding: str | typing.Callable[[bytes], str] = "utf-8",
+        decoders: DecoderTypes | None = None,
     ) -> None:
         self.status_code = status_code
         self.headers = Headers(headers)
@@ -544,6 +546,7 @@ class Response:
         self.is_stream_consumed = False
 
         self.default_encoding = default_encoding
+        self._decoder_registry = resolve_decoders(decoders)
 
         if stream is None:
             headers, stream = encode_response(content, text, html, json)
@@ -706,11 +709,10 @@ class Response:
             values = self.headers.get_list("content-encoding", split_commas=True)
             for value in values:
                 value = value.strip().lower()
-                try:
-                    decoder_cls = SUPPORTED_DECODERS[value]
-                    decoders.append(decoder_cls())
-                except KeyError:
-                    continue
+                decoder_cls = self._decoder_registry.get(value)
+                if decoder_cls is None:
+                    break
+                decoders.append(decoder_cls())
 
             if len(decoders) == 1:
                 self._decoder = decoders[0]

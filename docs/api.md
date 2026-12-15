@@ -87,6 +87,25 @@
 * `def .aclose()` - **None**
 * `def .anext()` - **Response**
 
+## `ContentDecoder`
+
+*Base class for custom `Content-Encoding` decoders.*
+
+```pycon
+>>> class UpperDecoder(httpx.ContentDecoder):
+...     def decode(self, data: bytes) -> bytes:
+...         return data.upper()
+...     def flush(self) -> bytes:
+...         return b""
+```
+
+* `def __init__()`
+* `def decode(data)` - **bytes**
+* `def flush()` - **bytes**
+
+Custom decoder classes can be passed to `Response`, `Client`, or `AsyncClient`
+with the `decoders` argument. See [Content Decoding](advanced/content-decoding.md).
+
 ## `Request`
 
 *An HTTP request. Can be constructed explicitly for more control over exactly
