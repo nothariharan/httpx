@@ -10,6 +10,7 @@ import codecs
 import io
 import typing
 import zlib
+from collections.abc import Mapping
 
 from ._exceptions import DecodingError
 
@@ -391,3 +392,41 @@ if brotli is None:
     SUPPORTED_DECODERS.pop("br")  # pragma: no cover
 if zstandard is None:
     SUPPORTED_DECODERS.pop("zstd")  # pragma: no cover
+
+
+def normalize_encoding_name(name: str) -> str:
+    """
+    Normalize a Content-Encoding token for use as a decoder registry key.
+    """
+    if not isinstance(name, str):
+        raise TypeError("Content-Encoding names must be strings.")
+    normalized = name.strip().lower()
+    if not normalized:
+        raise ValueError("Content-Encoding names must not be empty.")
+    return normalized
+
+
+def resolve_decoders(
+    decoders: Mapping[str, type[ContentDecoder]] | None = None,
+) -> dict[str, type[ContentDecoder]]:
+    """
+    Build a content decoder registry from the built-in decoders, optionally
+    extended or overridden by user-provided decoder classes.
+    """
+    resolved = dict(SUPPORTED_DECODERS)
+    if decoders is None:
+        return resolved
+    if not isinstance(decoders, Mapping):
+        raise TypeError(
+            "`decoders` must be a mapping of content-encoding names to ContentDecoder classes."
+        )
+    for name, decoder_cls in decoders.items():
+        encoding = normalize_encoding_name(name)
+        if not isinstance(decoder_cls, type) or not issubclass(
+            decoder_cls, ContentDecoder
+        ):
+            raise TypeError(
+                f"Decoder for {name!r} must be a ContentDecoder subclass."
+            )
+        resolved[encoding] = decoder_cls
+    return resolved

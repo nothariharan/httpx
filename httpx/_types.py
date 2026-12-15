@@ -24,6 +24,7 @@ from typing import (
 if TYPE_CHECKING:  # pragma: no cover
     from ._auth import Auth  # noqa: F401
     from ._config import Proxy, Timeout  # noqa: F401
+    from ._decoders import ContentDecoder  # noqa: F401
     from ._models import Cookies, Headers, Request  # noqa: F401
     from ._urls import URL, QueryParams  # noqa: F401
 
@@ -58,6 +59,7 @@ TimeoutTypes = Union[
 ]
 ProxyTypes = Union["URL", str, "Proxy"]
 CertTypes = Union[str, Tuple[str, str], Tuple[str, str, str]]
+DecoderTypes = Mapping[str, type["ContentDecoder"]]
 
 AuthTypes = Union[
     Tuple[Union[str, bytes], Union[str, bytes]],

@@ -19,7 +19,7 @@ from ._config import (
     Proxy,
     Timeout,
 )
-from ._decoders import SUPPORTED_DECODERS
+from ._decoders import SUPPORTED_DECODERS, ContentDecoder, resolve_decoders
 from ._exceptions import (
     InvalidURL,
     RemoteProtocolError,
@@ -35,6 +35,7 @@ from ._types import (
     AuthTypes,
     CertTypes,
     CookieTypes,
+    DecoderTypes,
     HeaderTypes,
     ProxyTypes,
     QueryParamTypes,
@@ -200,6 +201,7 @@ class BaseClient:
         base_url: URL | str = "",
         trust_env: bool = True,
         default_encoding: str | typing.Callable[[bytes], str] = "utf-8",
+        decoders: DecoderTypes | None = None,
     ) -> None:
         event_hooks = {} if event_hooks is None else event_hooks
 
@@ -218,6 +220,7 @@ class BaseClient:
         }
         self._trust_env = trust_env
         self._default_encoding = default_encoding
+        self._decoders = resolve_decoders(decoders)
         self._state = ClientState.UNOPENED
 
     @property
@@ -249,6 +252,17 @@ class BaseClient:
         else:
             proxy = Proxy(url=proxy) if isinstance(proxy, (str, URL)) else proxy
             return {"all://": proxy}
+
+    @property
+    def decoders(self) -> typing.Mapping[str, type[ContentDecoder]]:
+        """
+        Mapping of Content-Encoding names to the decoder classes used for responses.
+        """
+        return dict(self._decoders)
+
+    @decoders.setter
+    def decoders(self, decoders: DecoderTypes | None) -> None:
+        self._decoders = resolve_decoders(decoders)
 
     @property
     def timeout(self) -> Timeout:
@@ -634,6 +648,8 @@ class Client(BaseClient):
     * **default_encoding** - *(optional)* The default encoding to use for decoding
     response text, if no charset information is included in a response Content-Type
     header. Set to a callable for automatic character set detection. Default: "utf-8".
+    * **decoders** - *(optional)* A mapping of Content-Encoding names to custom
+    `ContentDecoder` subclasses, merged over the built-in decoders.
     """
 
     def __init__(
@@ -658,6 +674,7 @@ class Client(BaseClient):
         base_url: URL | str = "",
         transport: BaseTransport | None = None,
         default_encoding: str | typing.Callable[[bytes], str] = "utf-8",
+        decoders: DecoderTypes | None = None,
     ) -> None:
         super().__init__(
             auth=auth,
@@ -671,6 +688,7 @@ class Client(BaseClient):
             base_url=base_url,
             trust_env=trust_env,
             default_encoding=default_encoding,
+            decoders=decoders,
         )
 
         if http2:
@@ -1021,6 +1039,7 @@ class Client(BaseClient):
         )
         self.cookies.extract_cookies(response)
         response.default_encoding = self._default_encoding
+        response._decoder_registry = self._decoders
 
         logger.info(
             'HTTP Request: %s %s "%s %d %s"',
@@ -1348,6 +1367,8 @@ class AsyncClient(BaseClient):
     * **default_encoding** - *(optional)* The default encoding to use for decoding
     response text, if no charset information is included in a response Content-Type
     header. Set to a callable for automatic character set detection. Default: "utf-8".
+    * **decoders** - *(optional)* A mapping of Content-Encoding names to custom
+    `ContentDecoder` subclasses, merged over the built-in decoders.
     """
 
     def __init__(
@@ -1372,6 +1393,7 @@ class AsyncClient(BaseClient):
         transport: AsyncBaseTransport | None = None,
         trust_env: bool = True,
         default_encoding: str | typing.Callable[[bytes], str] = "utf-8",
+        decoders: DecoderTypes | None = None,
     ) -> None:
         super().__init__(
             auth=auth,
@@ -1385,6 +1407,7 @@ class AsyncClient(BaseClient):
             base_url=base_url,
             trust_env=trust_env,
             default_encoding=default_encoding,
+            decoders=decoders,
         )
 
         if http2:
@@ -1736,6 +1759,7 @@ class AsyncClient(BaseClient):
         )
         self.cookies.extract_cookies(response)
         response.default_encoding = self._default_encoding
+        response._decoder_registry = self._decoders
 
         logger.info(
             'HTTP Request: %s %s "%s %d %s"',
